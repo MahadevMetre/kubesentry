@@ -15,6 +15,7 @@ and the project aims to follow [Semantic Versioning](https://semver.org/).
 - Additional unit tests for image-pull, config-error, high-restart and
   healthy-pod cases
 - Example JSON output under `examples/`
+- Optional `--deployments` scans for replica shortfalls and stalled rollouts
 
 ## [0.1.0] - 2026-12-21
 
