@@ -4,11 +4,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 
-**Read-only Kubernetes pod diagnostics for teams who cannot — or should not — use cluster-admin access for everyday troubleshooting.**
+**Read-only Kubernetes workload diagnostics for teams who cannot — or should not — use cluster-admin access for everyday troubleshooting.**
 
 KubeSentry scans pods and reports the failures operators look for first:
 `CrashLoopBackOff`, `OOMKilled`, image-pull errors, container configuration
-errors and containers with a high restart count. It never creates, updates or
+errors and containers with a high restart count. It can also check deployment
+replica availability and rollout progress. It never creates, updates or
 deletes anything in your cluster.
 
 > **Status:** alpha (`v0.1.0`). The core pod checks work and are unit-tested;
@@ -26,7 +27,7 @@ commands and a lot of scanning. KubeSentry turns that into one read-only pass:
   without cluster-admin permissions.
 - **Human and machine readable** — a Rich table for terminals, JSON for
   scripts and CI.
-- **Focused** — one small CLI that does pod diagnostics well, instead of a
+- **Focused** — one small CLI that does workload diagnostics well, instead of a
   dashboard you have to deploy and maintain.
 
 ## What it detects
@@ -38,6 +39,9 @@ commands and a lot of scanning. KubeSentry turns that into one read-only pass:
 | `CreateContainerConfigError` | CRITICAL | Container configuration is invalid |
 | `OOMKilled` | CRITICAL | Container was killed for exceeding its memory limit |
 | `HighRestarts` | WARNING | Container has restarted 3 or more times |
+| `NoAvailableReplicas` | CRITICAL | Deployment requests replicas but none are available |
+| `ReplicaShortfall` | WARNING | Deployment has some available replicas and fewer ready or available replicas than desired |
+| `DeploymentRolloutStalled` | WARNING | Rollout stopped progressing or has made no progress within its configured deadline |
 
 ## Install
 
@@ -54,20 +58,29 @@ pip install .
 
 ```bash
 # Scan the default namespace
-kubesentry scan
+kubesentry
 
 # Scan one namespace
-kubesentry scan --namespace production
-kubesentry scan -n production
+kubesentry --namespace production
+kubesentry -n production
 
 # Scan every namespace
-kubesentry scan --all-namespaces
-kubesentry scan -A
+kubesentry --all-namespaces
+kubesentry -A
 
 # JSON output for scripts / CI
-kubesentry scan -A --output json
-kubesentry scan -A -o json
+kubesentry -A --output json
+kubesentry -A -o json
+
+# Include deployment availability and rollout checks
+kubesentry --deployments -n production
 ```
+
+Deployment findings include `name` and desired, ready and available replica
+counts. Deployments scaled to zero are skipped. Rollout findings honor the
+deployment's progress deadline (600 seconds by default) and skip paused rollouts.
+If deployment listing is forbidden, the CLI reports that on stderr and still
+returns pod findings.
 
 Illustrative JSON output (see [`examples/sample-output.json`](examples/sample-output.json)):
 
@@ -118,7 +131,8 @@ request to `main`.
 
 - [ ] Configurable restart threshold and severity rules
 - [ ] Exit codes suitable for CI health gates
-- [ ] Deployment and node-level checks
+- [x] Deployment availability checks
+- [ ] Node-level checks
 - [ ] Event correlation for richer finding messages
 - [ ] Published package and signed releases
 - [ ] More output formats (CSV / SARIF) if users ask for them

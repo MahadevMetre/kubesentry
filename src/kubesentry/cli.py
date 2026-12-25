@@ -3,9 +3,12 @@ from __future__ import annotations
 import json
 import typer
 from kubernetes import client, config
+from kubernetes.client.exceptions import ApiException
 from kubernetes.config.config_exception import ConfigException
 from rich.console import Console
 from rich.table import Table
+
+from kubesentry.analyzer.deployment import analyze_deployment
 
 app = typer.Typer(help="Read-only Kubernetes diagnostics CLI.")
 console = Console()
@@ -82,9 +85,12 @@ def analyze_pod(pod) -> list[dict]:
 def scan(
     namespace: str = typer.Option("default", "--namespace", "-n", help="Namespace to scan."),
     all_namespaces: bool = typer.Option(False, "--all-namespaces", "-A", help="Scan all namespaces."),
+    deployments: bool = typer.Option(
+        False, "--deployments", help="Include deployment availability and rollout checks."
+    ),
     output: str = typer.Option("table", "--output", "-o", help="Output format: table or json."),
 ) -> None:
-    """Run read-only pod health diagnostics (no cluster changes performed)."""
+    """Run read-only pod and optional deployment health diagnostics."""
     v1 = _load_kube_client()
     pods = (
         v1.list_pod_for_all_namespaces().items
@@ -96,10 +102,32 @@ def scan(
     for pod in pods:
         findings.extend(analyze_pod(pod))
 
+    deployment_findings = []
+    if deployments:
+        apps = client.AppsV1Api(v1.api_client)
+        try:
+            workloads = (
+                apps.list_deployment_for_all_namespaces().items
+                if all_namespaces
+                else apps.list_namespaced_deployment(namespace=namespace).items
+            )
+        except ApiException as error:
+            if error.status != 403:
+                raise
+            typer.echo(
+                "Deployment checks skipped: missing permission to list apps/deployments.",
+                err=True,
+            )
+        else:
+            for deployment in workloads:
+                deployment_findings.extend(analyze_deployment(deployment))
+
     if output.lower() == "json":
-        typer.echo(json.dumps(findings, indent=2))
+        typer.echo(json.dumps(findings + deployment_findings, indent=2))
         return
 
+    if deployment_findings:
+        _print_deployment_findings(deployment_findings)
     if not findings:
         console.print("[green]No pod issues detected. No cluster modifications performed.[/green]")
         return
@@ -127,3 +155,19 @@ def scan(
 
     console.print(table)
     console.print("[dim]No cluster modifications performed.[/dim]")
+
+
+def _print_deployment_findings(findings: list[dict]) -> None:
+    table = Table(title="KubeSentry Deployment Diagnostics (Read-Only)")
+    for column in ("Severity", "Namespace", "Deployment", "Reason", "Finding"):
+        table.add_column(column)
+    for finding in findings:
+        color = "red" if finding["severity"] == "CRITICAL" else "yellow"
+        table.add_row(
+            f"[{color}]{finding['severity']}[/{color}]",
+            finding["namespace"],
+            finding["name"],
+            finding["reason"],
+            finding["message"],
+        )
+    console.print(table)
