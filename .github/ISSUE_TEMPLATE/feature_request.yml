@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest a new diagnostic check or improvement
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        KubeSentry stays read-only, so requests that modify cluster state are
+        out of scope. Real production failure stories are especially welcome.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem did you hit?
+      description: The production situation and how you diagnosed it manually
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should KubeSentry report or do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: Other tools or kubectl workflows you tried
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Would you be willing to help implement or test this?
+      options:
+        - Yes, I can open a pull request
+        - Yes, I can test a prototype
+        - Not right now

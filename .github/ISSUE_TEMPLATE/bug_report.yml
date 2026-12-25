@@ -1,0 +1,50 @@
+name: Bug report
+description: Report incorrect, missing or confusing diagnostics
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please sanitise cluster, namespace, pod and
+        image names before submitting — never paste secrets or tokens.
+  - type: input
+    id: version
+    attributes:
+      label: KubeSentry version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Python version, Kubernetes version and where you ran it
+      placeholder: "Python 3.12, Kubernetes 1.30, laptop / in-cluster"
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command you ran
+      placeholder: "kubesentry scan -A -o json"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What actually happened?
+      description: Sanitised output or error message
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we reproduce it?
+      description: A fake pod fixture or sanitised `kubectl get pod -o yaml` excerpt is ideal
