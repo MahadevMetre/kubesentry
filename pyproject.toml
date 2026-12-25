@@ -9,6 +9,32 @@ description = "Read-only Kubernetes diagnostics and reliability CLI"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
+authors = [
+    { name = "Mahadev Metre" },
+]
+keywords = [
+    "kubernetes",
+    "diagnostics",
+    "devops",
+    "sre",
+    "cli",
+    "observability",
+    "troubleshooting",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: System :: Monitoring",
+    "Topic :: Utilities",
+]
 dependencies = [
     "kubernetes>=29.0.0",
     "typer>=0.12.0",
@@ -20,6 +46,12 @@ dev = ["pytest>=8.0.0"]
 
 [project.scripts]
 kubesentry = "kubesentry.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/MahadevMetre/kubesentry"
+Repository = "https://github.com/MahadevMetre/kubesentry"
+Issues = "https://github.com/MahadevMetre/kubesentry/issues"
+Changelog = "https://github.com/MahadevMetre/kubesentry/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]
